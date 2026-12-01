@@ -115,9 +115,23 @@ export default {
     try {
       if (url.pathname.startsWith('/api/')) return await api(request,env,url);
       if (!['GET','HEAD'].includes(request.method)) return new Response('Method not allowed',{status:405});
-      const asset = assets[url.pathname === '/' ? '/index.html' : url.pathname];
+      const publicAsset = url.pathname === '/style.css' || url.pathname === '/christmas.css' || url.pathname === '/login.js';
+      const loginPage = url.pathname === '/login' || url.pathname === '/login.html';
+      const user = publicAsset ? null : await env.AUTH?.session(request);
+      if (loginPage && user) {
+        const next = new URL(url.searchParams.get('next') || '/',url.origin);
+        const destination = next.origin === url.origin && !next.pathname.startsWith('/login') ? next.pathname + next.search : '/';
+        return new Response(null,{status:302,headers:{Location:destination,'Cache-Control':'private, no-store'}});
+      }
+      if (!publicAsset && !loginPage && !user) {
+        if (url.pathname === '/chapters.json' || url.pathname === '/app.js') return json({error:'Bitte melde dich zuerst an.'},401);
+        const next = encodeURIComponent(url.pathname + url.search);
+        return new Response(null,{status:302,headers:{Location:'/login?next=' + next,'Cache-Control':'private, no-store'}});
+      }
+      const path = loginPage ? '/login.html' : url.pathname === '/' ? '/index.html' : url.pathname;
+      const asset = assets[path];
       if (!asset) return new Response('Not found',{status:404});
-      return new Response(request.method === 'HEAD' ? null : asset.body,{headers:{'Content-Type':asset.type,'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'}});
+      return new Response(request.method === 'HEAD' ? null : asset.body,{headers:{'Content-Type':asset.type,'Cache-Control':'private, no-store','Vary':'Cookie','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'}});
     } catch (error) {
       if (!error.status) console.error('Community API failed',error.message);
       return json({error:error.status?error.message:'Das Speichern oder Laden hat nicht geklappt. Bitte versuche es erneut.'},error.status || 500);
