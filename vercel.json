@@ -14,6 +14,10 @@
   },
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/api/index?__page=__root"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/index?__route=:path*"
     },

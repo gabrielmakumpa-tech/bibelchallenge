@@ -30,7 +30,7 @@ test('Vercel handler persists accounts and community data in Postgres',{skip:!pr
     for (let n=0;n<2;n++) assert.equal((await request('comments','POST',{id,chapter:1,verse:'1',body:'Temporary deployment verification '+suffix})).status,200);
     const anonymousChapter = await handler.fetch(new Request(origin+'/chapters.json'));
     assert.equal(anonymousChapter.status,401);
-    const anonymousHome = await handler.fetch(new Request(origin+'/'));
+    const anonymousHome = await handler.fetch(new Request(origin+'/api/index?__page=__root'));
     assert.equal(anonymousHome.status,302);
     const privateHome = await handler.fetch(new Request(origin+'/',{headers:{cookie:cookies.a}}));
     assert.equal(privateHome.status,200);

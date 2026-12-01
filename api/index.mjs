@@ -15,7 +15,7 @@ export default {
     }
     const page = url.searchParams.get('__page');
     if (route === null && page !== null) {
-      url.pathname = '/' + page;
+      url.pathname = page === '__root' ? '/' : '/' + page;
       url.searchParams.delete('__page');
       request = new Request(url,request);
     }
