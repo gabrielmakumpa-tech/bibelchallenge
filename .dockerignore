@@ -5,4 +5,4 @@ data
 dist
 outputs
 *.tar.gz
-.env
+.env*

@@ -8,3 +8,5 @@ data/
 *.sqlite-wal
 dist/
 .openai/
+.vercel
+.env*

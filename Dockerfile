@@ -1,6 +1,7 @@
 FROM node:24-bookworm-slim
 WORKDIR /app
-COPY --chown=node:node package.json ./
+COPY --chown=node:node package*.json ./
+RUN npm ci --omit=dev
 COPY --chown=node:node scripts ./scripts
 COPY --chown=node:node web ./web
 COPY --chown=node:node worker ./worker

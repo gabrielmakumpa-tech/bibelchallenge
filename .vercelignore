@@ -1,0 +1,7 @@
+.env*
+data/
+outputs/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+node_modules/

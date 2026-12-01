@@ -93,14 +93,14 @@ test('Independent accounts preserve private sessions and community ownership', a
   }
 });
 
-test('expired sessions are rejected without exposing password material', () => {
+test('expired sessions are rejected without exposing password material', async () => {
   const database = openDatabase(':memory:');
   try {
     database.sqlite.prepare('INSERT INTO users VALUES(?,?,?,?)').run('old','local:old','Old user',new Date().toISOString());
     const token = 'b'.repeat(64);
     const hash = createHash('sha256').update(token).digest('hex');
     database.sqlite.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash,'old',0);
-    const auth = createAuth(database.sqlite,origin);
-    assert.equal(auth.session(new Request(origin,{headers:{cookie:'lukas_session='+token}})),null);
+    const auth = createAuth(database.DB,origin);
+    assert.equal(await auth.session(new Request(origin,{headers:{cookie:'lukas_session='+token}})),null);
   } finally { database.close(); }
 });

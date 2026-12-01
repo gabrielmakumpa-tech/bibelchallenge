@@ -1,0 +1,10 @@
+CREATE TABLE users (id TEXT PRIMARY KEY, auth_id TEXT NOT NULL UNIQUE, name TEXT NOT NULL CHECK(length(name) BETWEEN 2 AND 40), created_at TEXT NOT NULL);
+CREATE TABLE progress (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, chapter INTEGER NOT NULL CHECK(chapter BETWEEN 1 AND 24), read_at TEXT NOT NULL, read_date TEXT NOT NULL, PRIMARY KEY(user_id, chapter));
+CREATE TABLE likes (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, chapter INTEGER NOT NULL CHECK(chapter BETWEEN 1 AND 24), verse TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(user_id, chapter, verse));
+CREATE TABLE comments (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, chapter INTEGER NOT NULL CHECK(chapter BETWEEN 1 AND 24), verse TEXT NOT NULL, body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 2000), created_at TEXT NOT NULL);
+CREATE INDEX comments_chapter_verse ON comments(chapter, verse, created_at);
+CREATE INDEX likes_chapter_verse ON likes(chapter, verse);
+CREATE TABLE accounts (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, password_salt TEXT NOT NULL);
+CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at BIGINT NOT NULL);
+CREATE INDEX sessions_expiry ON sessions(expires_at);
+CREATE TABLE auth_attempts (key TEXT PRIMARY KEY, attempts INTEGER NOT NULL, reset_at BIGINT NOT NULL);

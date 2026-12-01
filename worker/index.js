@@ -23,7 +23,10 @@ async function bodyOf(request) {
   for (const chunk of chunks) { bytes.set(chunk,offset); offset += chunk.length; }
   const text = new TextDecoder().decode(bytes);
   if (text.length > 12000) fail('Die Eingabe ist zu lang.', 413);
-  try { return JSON.parse(text); } catch { fail('Ungültige Eingabe.'); }
+  let input;
+  try { input = JSON.parse(text); } catch { fail('Ungültige Eingabe.'); }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) fail('Ungültige Eingabe.');
+  return input;
 }
 async function api(request, env, url) {
   const mutation = !['GET','HEAD'].includes(request.method);
@@ -35,7 +38,7 @@ async function api(request, env, url) {
     const input = request.method === 'POST' ? await bodyOf(request) : {};
     return env.AUTH.handle(request,url.pathname,input,env.remoteAddress || 'unknown');
   }
-  const user = env.AUTH.session(request);
+  const user = await env.AUTH.session(request);
   if (url.pathname === '/api/me' && request.method === 'GET') {
     const progress = user ? (await db.prepare('SELECT chapter,read_date FROM progress WHERE user_id=? ORDER BY chapter').bind(user.id).all()).results : [];
     return json({authenticated:!!user,user,progress});
@@ -86,7 +89,7 @@ async function api(request, env, url) {
   }
   if (url.pathname === '/api/community' && request.method === 'GET') {
     const result = await db.batch([
-      db.prepare('SELECT u.id,u.name,u.created_at,(SELECT COUNT(*) FROM progress p WHERE p.user_id=u.id) AS chapters,(SELECT COUNT(*) FROM likes l WHERE l.user_id=u.id) AS likes,(SELECT COUNT(*) FROM comments c WHERE c.user_id=u.id) AS comments FROM users u ORDER BY u.name COLLATE NOCASE,u.id'),
+      db.prepare('SELECT u.id,u.name,u.created_at,(SELECT COUNT(*) FROM progress p WHERE p.user_id=u.id) AS chapters,(SELECT COUNT(*) FROM likes l WHERE l.user_id=u.id) AS likes,(SELECT COUNT(*) FROM comments c WHERE c.user_id=u.id) AS comments FROM users u ORDER BY LOWER(u.name),u.id'),
       db.prepare('SELECT user_id,chapter,read_date FROM progress ORDER BY chapter'),
       db.prepare('SELECT chapter,COUNT(*) AS count FROM likes GROUP BY chapter'),
       db.prepare('SELECT chapter,COUNT(*) AS count FROM comments GROUP BY chapter')

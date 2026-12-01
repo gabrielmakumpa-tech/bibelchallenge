@@ -10,7 +10,7 @@ export function createServer({origin, databasePath}) {
   const publicOrigin = new URL(origin);
   if (!['http:','https:'].includes(publicOrigin.protocol) || publicOrigin.pathname !== '/' || publicOrigin.search || publicOrigin.hash || publicOrigin.username || publicOrigin.password) throw new Error('APP_ORIGIN muss eine vollständige Website-Adresse ohne Pfad sein.');
   const database = openDatabase(databasePath);
-  const AUTH = createAuth(database.sqlite,publicOrigin.origin);
+  const AUTH = createAuth(database.DB,publicOrigin.origin);
   const server = http.createServer(async (incoming,outgoing) => {
     try {
       const url = new URL(incoming.url,publicOrigin.origin);

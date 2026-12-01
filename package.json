@@ -3,11 +3,18 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=24.0.0"},
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "prestart": "npm run build",
     "start": "node server/start.mjs",
-    "test": "node --test tests/auth.test.mjs"
+    "test": "node --test tests/auth.test.mjs",
+    "build:vercel": "node scripts/build.mjs && node scripts/migrate-postgres.mjs",
+    "db:migrate": "node scripts/migrate-postgres.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2"
   }
 }

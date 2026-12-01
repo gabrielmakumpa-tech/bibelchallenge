@@ -1,12 +1,30 @@
-# Lukas im Advent — Selbsthosting
+# Lukas im Advent
 
 Lukas 1–24, jeden Tag ein Kapitel vom 1. bis 24. Dezember 2026. Deutsche Oberfläche mit HFA 2015, eigenen Benutzerkonten, Likes und Kommentaren pro Vers, persönlichem Lesefortschritt und Community-Statistik.
 
-## Start mit Node.js
+## Deployment auf Vercel
 
-Voraussetzung ist Node.js 24 oder neuer mit npm. Die Anwendung verwendet ausschließlich eingebaute Node.js-Module. Es sind keine zusätzlichen Pakete zu installieren.
+Die Vercel-Konfiguration steht in `vercel.json`. Das Frontend wird nach `dist/public` gebaut. Anfragen unter `/api/` werden von einer Node.js-Function mit eigenem E-Mail/Passwort-Login verarbeitet. Konten, Sitzungen und Community-Daten liegen dauerhaft in Neon Postgres.
+
+1. Das GitHub-Repository in Vercel importieren.
+2. Eine Neon-Datenbank aus dem Vercel Marketplace mit dem Projekt verbinden. Für dieses Projekt ist `bibelchallenge-db` im Free-Tarif mit Region Frankfurt eingerichtet. Die Integration setzt `DATABASE_URL` serverseitig.
+3. Vercel verwendet `npm run build:vercel` und das Ausgabeverzeichnis `dist/public` aus der Konfiguration. Datenbankmigrationen laufen dabei automatisch, transaktional und mit einer Sperre gegen parallele Builds.
+4. Änderungen auf `main` lösen das Production-Deployment aus.
+
+Für ein weiteres Vercel-Projekt eine eigene Datenbank verbinden. Vorschau-Umgebungen sollten einen eigenen Datenbankzweig verwenden, bevor sie unabhängig von der Production-Site weiterentwickelt werden. Ein lokaler Build kann mit `npm run build` ohne Datenbankverbindung ausgeführt werden.
+
+Für einen gezielten Datenbanktest werden ausschließlich neu erzeugte Testkonten verwendet und anschließend wieder entfernt.
 
 ```sh
+RUN_POSTGRES_TESTS=1 node --env-file=.env.local --test tests/postgres.test.mjs
+```
+
+## Start mit Node.js
+
+Voraussetzung ist Node.js 24 mit npm. Der eigene Node.js-Server nutzt SQLite. Die Vercel-Variante nutzt den Neon-Treiber aus den Projektabhängigkeiten.
+
+```sh
+npm ci
 npm start
 ```
 
