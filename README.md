@@ -56,7 +56,9 @@ Der Container ist auf dem Host unter `127.0.0.1:3000` erreichbar. Den Reverse Pr
 
 ## Benutzerkonten
 
-Im Menü auf **Anmelden** und dann **Neues Konto erstellen** klicken. Erforderlich sind Anzeigename, E-Mail-Adresse und ein Passwort mit 12 bis 256 Zeichen. Die Registrierung meldet den Nutzer direkt an. Sitzungscookies gelten sieben Tage. **Abmelden** im Profil widerruft die Sitzung auf dem Server.
+Die Website ist ab der Startseite serverseitig durch den Login geschützt. Ohne gültige Sitzung wird die Anmeldeseite angezeigt. Die Kapiteldatei und das Hauptskript sind ebenfalls geschützt. Nur die Anmeldung, Registrierung und zugehörigen Stil- und Skriptdateien sind öffentlich erreichbar. Angemeldete Mitglieder finden den WhatsApp-Gruppenlink in der Seitenleiste.
+
+Im Menü auf **Anmelden** und dann **Neues Konto erstellen** klicken. Erforderlich sind Anzeigename, E-Mail-Adresse und ein Passwort mit 12 bis 256 Zeichen. Die Registrierung meldet den Nutzer direkt an. Mit **Angemeldet bleiben** wird die Anmeldung für 30 Tage auf diesem Gerät gespeichert. Ohne Häkchen wird ein Sitzungscookie gesetzt, dessen serverseitige Sitzung spätestens nach zwölf Stunden abläuft. **Abmelden** im Profil widerruft die Sitzung auf dem Server.
 
 Anzeigename, Lesefortschritt, Likes und Kommentare sind für angemeldete Nutzer sichtbar. E-Mail-Adressen und Passwortdaten werden in diesen Ansichten nicht ausgegeben. Passwörter werden mit scrypt, zufälligem Salt und konstanten Kosten gehasht. Die Datenbank speichert bei Sitzungen ausschließlich den Hash des zufälligen Sitzungstokens. Anmeldeversuche werden begrenzt.
 

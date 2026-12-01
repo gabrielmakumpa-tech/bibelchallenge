@@ -21,7 +21,7 @@ async function api(path, method = 'GET', data) {
   const response = await fetch('/api/' + path, {method,headers:data ? {'Content-Type':'application/json'} : {},body:data ? JSON.stringify(data) : undefined});
   const result = await response.json();
   if (!response.ok) {
-    if (response.status === 401) { session = null; completed.clear(); updateAccount(); updateProgress(); }
+    if (response.status === 401) { session = null; completed.clear(); location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search)); }
     throw new Error(result.error || 'Die Anfrage ist fehlgeschlagen.');
   }
   return result;
@@ -65,7 +65,7 @@ $('authForm').addEventListener('submit',async event => {
   $('authSubmit').disabled = true;
   $('authError').textContent = '';
   try {
-    await api('auth/' + authMode,'POST',{email:$('authEmail').value,password:$('authPassword').value,name:$('registerDisplayName').value});
+    await api('auth/' + authMode,'POST',{email:$('authEmail').value,password:$('authPassword').value,name:$('registerDisplayName').value,remember:$('authRemember').checked});
     $('authPassword').value = '';
     $('auth').close();
     await loadSession(); render();
@@ -83,7 +83,7 @@ $('logout').addEventListener('click',async () => {
     $('profile').close(); $('userDetail').close();
     $('statsContent').replaceChildren(); $('peopleContent').replaceChildren();
     $('authEmail').value = ''; $('authPassword').value = '';
-    showView('reading'); render(); announce('Du bist abgemeldet.');
+    location.replace('/login');
   } catch (error) { announce(error.message); }
   finally { $('logout').disabled = false; }
 });
@@ -308,7 +308,20 @@ async function openUser(id) {
   } catch (error) { $('detailContent').replaceChildren(element('p','error',error.message)); }
 }
 async function initialize() {
-  try { const response = await fetch('chapters.json'); if (!response.ok) throw new Error('Die Kapitel konnten nicht geladen werden. Bitte lade die Seite erneut.'); chapters = await response.json(); render(); await loadSession(); await loadSocial(); const view = location.hash.slice(1); if (view === 'stats' || view === 'people') showView(view); }
-  catch (error) { announce(error.message); }
+  try {
+    await loadSession();
+    if (!session?.authenticated) {
+      location.replace('/login?next=' + encodeURIComponent(location.pathname + location.search));
+      return;
+    }
+    const response = await fetch('/chapters.json');
+    if (response.status === 401) { location.replace('/login'); return; }
+    if (!response.ok) throw new Error('Die Kapitel konnten nicht geladen werden. Bitte lade die Seite erneut.');
+    chapters = await response.json();
+    render();
+    const view = location.hash.slice(1);
+    if (view === 'stats' || view === 'people') showView(view);
+  } catch (error) { announce(error.message); }
 }
+window.addEventListener('pageshow',event => { if (event.persisted) location.reload(); });
 initialize();

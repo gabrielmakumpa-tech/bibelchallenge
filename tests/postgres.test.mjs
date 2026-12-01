@@ -20,7 +20,7 @@ test('Vercel handler persists accounts and community data in Postgres',{skip:!pr
   }
   try {
     assert.equal((await request('me')).body.authenticated,false);
-    for (let n=0;n<users.length;n++) assert.equal((await request('auth/register','POST',users[n],n===0?'a':'b')).status,200);
+    for (let n=0;n<users.length;n++) assert.equal((await request('auth/register','POST',{...users[n],remember:n===0},n===0?'a':'b')).status,200);
     assert.equal((await request('auth/register','POST',users[0])).status,409);
     for (let n=0;n<2;n++) {
       assert.equal((await request('progress','PUT',{chapter:1,read:true})).status,200);
@@ -28,6 +28,13 @@ test('Vercel handler persists accounts and community data in Postgres',{skip:!pr
     }
     const id = randomUUID();
     for (let n=0;n<2;n++) assert.equal((await request('comments','POST',{id,chapter:1,verse:'1',body:'Temporary deployment verification '+suffix})).status,200);
+    const anonymousChapter = await handler.fetch(new Request(origin+'/chapters.json'));
+    assert.equal(anonymousChapter.status,401);
+    const anonymousHome = await handler.fetch(new Request(origin+'/'));
+    assert.equal(anonymousHome.status,302);
+    const privateHome = await handler.fetch(new Request(origin+'/',{headers:{cookie:cookies.a}}));
+    assert.equal(privateHome.status,200);
+    assert.match(await privateHome.text(),/FNHpz2VHc45Lp1ULmTqZjR/);
     const profile = (await request('me')).body;
     assert.equal(profile.progress.length,1);
     // The test route below uses a direct public API URL for ordinary query parameters.

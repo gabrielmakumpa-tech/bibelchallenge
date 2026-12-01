@@ -31,14 +31,52 @@ test('Independent accounts preserve private sessions and community ownership', a
       assert.equal(me.body.authenticated,false);
       assert.equal((await request('community')).status,401);
     });
+    await t.test('anonymous visitors can only see the login page and its assets', async () => {
+      for (const path of ['/', '/index.html', '/?kapitel=12']) {
+        const result = await fetch(base + path,{redirect:'manual'});
+        assert.equal(result.status,302);
+        assert.match(result.headers.get('location'),/^\/login\?next=/);
+        assert.match(result.headers.get('cache-control'),/no-store/);
+      }
+      for (const path of ['/chapters.json','/app.js']) assert.equal((await fetch(base + path)).status,401);
+      const login = await fetch(base + '/login');
+      const markup = await login.text();
+      assert.equal(login.status,200);
+      assert.match(markup,/Angemeldet bleiben/);
+      assert.equal(markup.includes('FNHpz2VHc45Lp1ULmTqZjR'),false);
+      assert.equal(markup.includes('Verehrter Theophilus'),false);
+      for (const path of ['/style.css','/christmas.css','/login.js']) assert.equal((await fetch(base + path)).status,200);
+    });
     await t.test('registration creates one profile and an HttpOnly secure session', async () => {
       const response = await request('auth/register',{method:'POST',as:'alice',data:{email:' Alice@Example.com ',password,name:'Alice'}});
-      assert.equal(response.status,200); assert.match(response.cookie,/HttpOnly/); assert.match(response.cookie,/Secure/); assert.match(response.cookie,/SameSite=Lax/);
+      assert.equal(response.status,200); assert.match(response.cookie,/HttpOnly/); assert.match(response.cookie,/Secure/); assert.match(response.cookie,/SameSite=Lax/); assert.doesNotMatch(response.cookie,/Max-Age|Expires/);
       const me = (await request('me',{as:'alice'})).body;
       assert.equal(me.user.name,'Alice'); assert.equal(me.authenticated,true);
       assert.equal(JSON.stringify(me).includes('alice@example.com'),false);
       assert.equal((await request('auth/register',{method:'POST',data:{email:'alice@example.com',password,name:'Duplicate'}})).status,409);
       assert.equal((await request('auth/register',{method:'POST',as:'bob',data:{email:'bob@example.com',password,name:'Bob'}})).status,200);
+    });
+    await t.test('members can read chapters and access the WhatsApp group link', async () => {
+      const headers = {cookie:cookies.alice};
+      const home = await fetch(base + '/', {headers});
+      assert.equal(home.status,200);
+      assert.match(home.headers.get('cache-control'),/private, no-store/);
+      assert.match(home.headers.get('vary'),/Cookie/);
+      assert.match(await home.text(),/https:\/\/chat.whatsapp.com\/FNHpz2VHc45Lp1ULmTqZjR/);
+      const chapters = await fetch(base + '/chapters.json',{headers});
+      assert.equal(chapters.status,200); assert.equal((await chapters.json()).length,24);
+      const login = await fetch(base + '/login?next=%2F%3Fkapitel%3D12',{headers,redirect:'manual'});
+      assert.equal(login.status,302); assert.equal(login.headers.get('location'),'/?kapitel=12');
+      const external = await fetch(base + '/login?next=https%3A%2F%2Fother.example',{headers,redirect:'manual'});
+      assert.equal(external.headers.get('location'),'/');
+    });
+    await t.test('remember me selects a 30-day cookie while ordinary login uses a session cookie', async () => {
+      const remembered = await request('auth/login',{method:'POST',as:'alice',data:{email:'alice@example.com',password,remember:true}});
+      assert.equal(remembered.status,200); assert.match(remembered.cookie,/Max-Age=2592000/);
+      assert.match(remembered.cookie,/HttpOnly/); assert.match(remembered.cookie,/Secure/);
+      const ordinary = await request('auth/login',{method:'POST',as:'bob',data:{email:'bob@example.com',password,remember:false}});
+      assert.equal(ordinary.status,200); assert.doesNotMatch(ordinary.cookie,/Max-Age|Expires/);
+      assert.equal((await request('auth/login',{method:'POST',data:{email:'bob@example.com',password,remember:'yes'}})).status,400);
     });
     await t.test('login validates passwords and rejects cross-origin requests', async () => {
       assert.equal((await request('auth/login',{method:'POST',data:{email:'alice@example.com',password:'The wrong password!'}})).status,401);

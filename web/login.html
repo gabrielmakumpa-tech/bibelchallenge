@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0a1422">
+  <title>Anmelden · Lukas im Advent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/christmas.css">
+</head>
+<body class="login-page">
+  <div class="festive-lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="aurora" aria-hidden="true"></div>
+  <main class="login-shell">
+    <a class="brand" href="/login"><span class="brand-mark" aria-hidden="true">✧</span> Lukas im Advent</a>
+    <div class="login-star" aria-hidden="true">✧</div>
+    <h1>Ein Licht.<br><em>Jeden Tag.</em></h1>
+    <p class="login-intro">Gemeinsam durch den Advent.<br>Melde dich an und lies mit uns das Lukasevangelium.</p>
+    <section class="login-card glass">
+      <form id="authForm">
+        <h2 id="authTitle">Willkommen zurück</h2>
+        <div id="registerName" hidden>
+          <label for="registerDisplayName">Anzeigename</label>
+          <input id="registerDisplayName" autocomplete="nickname" minlength="2" maxlength="40">
+        </div>
+        <label for="authEmail">E-Mail-Adresse</label>
+        <input id="authEmail" type="email" autocomplete="username" maxlength="254" required>
+        <label for="authPassword">Passwort</label>
+        <input id="authPassword" type="password" autocomplete="current-password" minlength="12" maxlength="256" required>
+        <label class="remember-option" for="authRemember">
+          <input id="authRemember" type="checkbox">
+          <span>Angemeldet bleiben<small>30 Tage auf diesem Gerät</small></span>
+        </label>
+        <p id="authHelp">Melde dich mit deinem Benutzerkonto an.</p>
+        <button class="primary" id="authSubmit" type="submit">Anmelden</button>
+        <p id="authError" role="alert"></p>
+        <button id="switchAuth" type="button">Neu dabei? Konto erstellen</button>
+      </form>
+    </section>
+    <p class="login-date">1.–24. Dezember 2026 · Hoffnung für alle</p>
+  </main>
+  <script src="/login.js"></script>
+</body>
+</html>

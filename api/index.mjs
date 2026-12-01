@@ -13,6 +13,12 @@ export default {
       url.searchParams.delete('__route');
       request = new Request(url,request);
     }
+    const page = url.searchParams.get('__page');
+    if (route === null && page !== null) {
+      url.pathname = '/' + page;
+      url.searchParams.delete('__page');
+      request = new Request(url,request);
+    }
     if (!process.env.DATABASE_URL) return Response.json({error:'Die Datenbankverbindung ist noch nicht eingerichtet.'},{status:503,headers:{'Cache-Control':'no-store'}});
     try {
       database ||= openPostgres(process.env.DATABASE_URL);
