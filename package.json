@@ -1,0 +1,13 @@
+{
+  "name": "lukas-im-advent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24.0.0"},
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prestart": "npm run build",
+    "start": "node server/start.mjs",
+    "test": "node --test tests/auth.test.mjs"
+  }
+}

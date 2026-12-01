@@ -1,0 +1,7 @@
+import {readFileSync,writeFileSync,mkdirSync,rmSync} from 'node:fs';
+const assets={};
+for(const [file,type] of [['index.html','text/html; charset=utf-8'],['app.js','text/javascript; charset=utf-8'],['style.css','text/css; charset=utf-8'],['chapters.json','application/json; charset=utf-8']])assets['/'+file]={type,body:readFileSync('web/'+file,'utf8')};
+rmSync('dist',{recursive:true,force:true});
+mkdirSync('dist/server',{recursive:true});
+writeFileSync('dist/server/index.js','const assets = '+JSON.stringify(assets)+';\n'+readFileSync('worker/index.js','utf8'));
+console.log('Built Lukas im Advent for self-hosting.');

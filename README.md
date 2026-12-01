@@ -1,0 +1,87 @@
+# Lukas im Advent — Selbsthosting
+
+Lukas 1–24, jeden Tag ein Kapitel vom 1. bis 24. Dezember 2026. Deutsche Oberfläche mit HFA 2015, eigenen Benutzerkonten, Likes und Kommentaren pro Vers, persönlichem Lesefortschritt und Community-Statistik.
+
+## Start mit Node.js
+
+Voraussetzung ist Node.js 24 oder neuer mit npm. Die Anwendung verwendet ausschließlich eingebaute Node.js-Module. Es sind keine zusätzlichen Pakete zu installieren.
+
+```sh
+npm start
+```
+
+Die Website läuft unter `http://localhost:3000`. Beim Start werden die Website-Dateien gebaut und ausstehende Datenbankmigrationen angewendet. Die Datenbank liegt standardmäßig unter `data/lukas.sqlite`.
+
+Für einen öffentlich erreichbaren Server die eigene Adresse setzen und HTTPS über den Reverse Proxy bereitstellen.
+
+```sh
+APP_ORIGIN=https://jugend.example.org npm start
+```
+
+Der Reverse Proxy leitet an `127.0.0.1:3000` weiter. Ein Beispiel für Caddy folgt.
+
+```caddyfile
+jugend.example.org {
+    reverse_proxy 127.0.0.1:3000
+}
+```
+
+`APP_ORIGIN` muss genau der im Browser verwendeten Adresse entsprechen. Darüber werden Herkunftsprüfungen und das Secure-Attribut der Sitzungscookies gesteuert. Der Server verwendet die konfigurierte Adresse und vertraut Host- oder Identitätsheadern aus Anfragen nicht als Benutzeranmeldung.
+
+## Start mit Docker Compose
+
+```sh
+APP_ORIGIN=https://jugend.example.org docker compose up -d --build
+```
+
+Der Container ist auf dem Host unter `127.0.0.1:3000` erreichbar. Den Reverse Proxy wie oben konfigurieren. Die Daten liegen dauerhaft im Docker-Volume `lukas-data`. Für einen lokalen Test funktioniert `docker compose up --build` mit `http://localhost:3000`.
+
+## Benutzerkonten
+
+Im Menü auf **Anmelden** und dann **Neues Konto erstellen** klicken. Erforderlich sind Anzeigename, E-Mail-Adresse und ein Passwort mit 12 bis 256 Zeichen. Die Registrierung meldet den Nutzer direkt an. Sitzungscookies gelten sieben Tage. **Abmelden** im Profil widerruft die Sitzung auf dem Server.
+
+Anzeigename, Lesefortschritt, Likes und Kommentare sind für angemeldete Nutzer sichtbar. E-Mail-Adressen und Passwortdaten werden in diesen Ansichten nicht ausgegeben. Passwörter werden mit scrypt, zufälligem Salt und konstanten Kosten gehasht. Die Datenbank speichert bei Sitzungen ausschließlich den Hash des zufälligen Sitzungstokens. Anmeldeversuche werden begrenzt.
+
+Die Registrierung steht Besuchern mit der Website-Adresse offen. Der Server speichert die E-Mail-Adresse als Login-Kennung. E-Mail-Verifikation und ein „Passwort vergessen“-Versand sind nicht eingerichtet.
+
+## Konfiguration
+
+| Variable | Standardwert | Verwendung |
+| --- | --- | --- |
+| `APP_ORIGIN` | `http://localhost:3000` | Vollständige Website-Adresse, einschließlich Port falls erforderlich |
+| `PORT` | `3000` | Server-Port |
+| `HOST` | `127.0.0.1` | Bind-Adresse, im Docker-Image `0.0.0.0` |
+| `DATA_DIR` | `./data` | Verzeichnis für die dauerhafte SQLite-Datenbank |
+
+Für den Node.js-Betrieb die Variablen im Service-Manager setzen, etwa systemd. Die Anwendung unter einem eigenen Benutzer ausführen, der Schreibrechte auf `DATA_DIR` hat.
+
+## Datensicherung und Updates
+
+Vor einem Update den Prozess stoppen und das gesamte Datenverzeichnis sichern. Bei Docker umfasst die Sicherung das Volume `lukas-data`. Es enthält gegebenenfalls auch SQLite-WAL-Dateien, die zur Sicherung dazugehören. Das Datenverzeichnis bleibt bei Updates erhalten. Danach den neuen Quellstand bauen und den Server starten. Migrationen werden transaktional angewendet und bereits angewendete Dateien auf unveränderte Prüfsummen kontrolliert.
+
+Für Docker kann das Datenverzeichnis nach dem Stoppen kopiert werden.
+
+```sh
+docker compose stop
+docker compose cp lukas:/data ./lukas-backup
+docker compose start
+```
+
+Das Paket startet mit einer neuen Datenbank. Bereits auf der früheren Sites-Version vorhandene Daten werden nicht automatisch heruntergeladen oder übertragen. Die Quelldateien zur bisherigen Veröffentlichung bleiben im Arbeitsordner erhalten. Das Selbsthosting-Paket benötigt deren Hosting-Konfiguration nicht.
+
+## Prüfung
+
+```sh
+npm run build
+npm test
+```
+
+Die Tests prüfen die echte HTTP-Schnittstelle mit einer eigenen temporären SQLite-Datenbank. Sie decken Registrierung, Login, Cookies, Abmeldung, Zugriffsschutz, profilgebundene Änderungen, doppelte Speicheranfragen und den Erhalt der Daten nach einem Serverneustart ab.
+
+## Bibeltext
+
+Hoffnung für alle® — revidierte Fassung 2015, © 1983, 1996, 2002, 2015 by Biblica, Inc. Übersetzt und herausgegeben durch Fontis – Brunnen Basel. EPUB-ISBN 978-3-03848-363-2. Die enthaltenen Kapitel wurden aus den vom Nutzer bereitgestellten HFA-Kapiteldateien des Bibelprojekts übernommen. Kapitel und Fußnoten stehen in `web/chapters.json`.
+
+## Technische Quellen
+
+Die Umsetzung verwendet die eingebauten Node.js-Schnittstellen für [scrypt](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback) und [SQLite](https://nodejs.org/api/sqlite.html).

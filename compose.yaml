@@ -1,0 +1,12 @@
+services:
+  lukas:
+    build: .
+    restart: unless-stopped
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - lukas-data:/data
+volumes:
+  lukas-data:
